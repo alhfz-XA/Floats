@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Floats</string>
+    <string name="action_start_service">Aktifkan Overlay</string>
+    <string name="action_stop_service">Hentikan Overlay</string>
+    <string name="status_service_running">Overlay Aktif</string>
+    <string name="status_service_stopped">Overlay Nonaktif</string>
+    <string name="toast_app_unavailable">Aplikasi tidak tersedia untuk diluncurkan.</string>
+    <string name="toast_overlay_permission_required">Aktifkan izin Tampilkan di atas aplikasi lain untuk Floats.</string>
+    <string name="settings_title">Pengaturan</string>
+    <string name="select_apps_title">Pilih Aplikasi</string>
+    <string name="search_apps_hint">Cari aplikasi terpasang...</string>
+    <string name="app_library_title">App Library</string>
+    <string name="close_label">Tutup</string>
+    <string name="search_hint">Cari / App Library</string>
+    <string name="unlock_hint">Ketuk untuk membuka</string>
+    <string name="notification_center_title">Pusat Notifikasi</string>
+    <string name="clear_all">Bersihkan</string>
+    <string name="control_center_title">Control Center</string>
+</resources>
