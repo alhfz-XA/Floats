@@ -16,16 +16,18 @@ class OverlayPrefs(private val prefs: SharedPreferences) {
         val config = OverlayConfig(
             iconSizeLevel = prefs.getInt(KEY_ICON_SIZE_LEVEL, 2),
             floatingBubbleSizeLevel = prefs.getInt(KEY_BUBBLE_SIZE_LEVEL, 2),
-            iconShape = IconShape.fromName(prefs.getString(KEY_ICON_SHAPE, IconShape.SQUIRCLE.name)),
+            iconShape = IconShape.fromName(prefs.getString(KEY_ICON_SHAPE, IconShape.ROUND.name)),
             customIconPath = prefs.getString(KEY_CUSTOM_ICON_PATH, null),
             customBgPath = prefs.getString(KEY_CUSTOM_BG_PATH, null),
             glassBlurLevel = prefs.getInt(KEY_GLASS_BLUR_LEVEL, 6),
-            gridColumns = prefs.getInt(KEY_GRID_COLUMNS, 4),
+            gridColumns = prefs.getInt(KEY_GRID_COLUMNS, 3),
             showAppLabels = prefs.getBoolean(KEY_SHOW_APP_LABELS, true),
             style = FloatingStyle.fromName(prefs.getString(KEY_STYLE, FloatingStyle.LIQUID_GLASS.name)),
-            bubbleX = prefs.getInt(KEY_BUBBLE_X, 24),
-            bubbleY = prefs.getInt(KEY_BUBBLE_Y, 260),
-            selectedPackages = loadSelectedPackages()
+            bubbleX = prefs.getInt(KEY_BUBBLE_X, 0),
+            bubbleY = prefs.getInt(KEY_BUBBLE_Y, 280),
+            selectedPackages = loadSelectedPackages(),
+            autoHideDelaySeconds = prefs.getInt(KEY_AUTO_HIDE_SECONDS, 3),
+            idleAlphaPercent = prefs.getInt(KEY_IDLE_ALPHA_PERCENT, 45)
         )
         return config.validated()
     }
@@ -45,6 +47,8 @@ class OverlayPrefs(private val prefs: SharedPreferences) {
             .putInt(KEY_BUBBLE_X, safe.bubbleX)
             .putInt(KEY_BUBBLE_Y, safe.bubbleY)
             .putString(KEY_SELECTED_PACKAGES, safe.selectedPackages.joinToString(PACKAGE_SEPARATOR))
+            .putInt(KEY_AUTO_HIDE_SECONDS, safe.autoHideDelaySeconds)
+            .putInt(KEY_IDLE_ALPHA_PERCENT, safe.idleAlphaPercent)
             .apply()
     }
 
@@ -92,14 +96,10 @@ class OverlayPrefs(private val prefs: SharedPreferences) {
         return prefs.getString(key, null)?.trim()?.takeIf { it.isNotEmpty() }
     }
 
-    fun getLastCrashTimestamp(): Long {
-        return prefs.getLong(KEY_LAST_CRASH_TIMESTAMP, 0L)
-    }
+    fun getLastCrashTimestamp(): Long = prefs.getLong(KEY_LAST_CRASH_TIMESTAMP, 0L)
 
     fun setLastCrashTimestamp(timestamp: Long) {
-        prefs.edit()
-            .putLong(KEY_LAST_CRASH_TIMESTAMP, timestamp.coerceAtLeast(0L))
-            .apply()
+        prefs.edit().putLong(KEY_LAST_CRASH_TIMESTAMP, timestamp.coerceAtLeast(0L)).apply()
     }
 
     companion object {
@@ -118,6 +118,8 @@ class OverlayPrefs(private val prefs: SharedPreferences) {
         private const val KEY_SELECTED_PACKAGES = "selected_packages"
         private const val KEY_CUSTOM_ICON_PREFIX = "custom_icon_uri_"
         private const val KEY_LAST_CRASH_TIMESTAMP = "last_crash_timestamp"
+        private const val KEY_AUTO_HIDE_SECONDS = "auto_hide_seconds"
+        private const val KEY_IDLE_ALPHA_PERCENT = "idle_alpha_percent"
         private const val PACKAGE_SEPARATOR = "|"
     }
 }
