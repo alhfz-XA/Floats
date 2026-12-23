@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Floats" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@color/ios_wallpaper_dark</item>
+        <item name="android:navigationBarColor">@color/ios_wallpaper_dark</item>
+        <item name="android:windowBackground">@color/ios_wallpaper_dark</item>
+        <item name="colorPrimary">@color/ios_accent_blue</item>
+        <item name="colorSecondary">@color/ios_accent_green</item>
+    </style>
+</resources>
