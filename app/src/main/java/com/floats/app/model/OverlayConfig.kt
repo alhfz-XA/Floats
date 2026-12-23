@@ -38,16 +38,18 @@ data class OverlayState(
 data class OverlayConfig(
     val iconSizeLevel: Int = 2,
     val floatingBubbleSizeLevel: Int = 2,
-    val iconShape: IconShape = IconShape.SQUIRCLE,
+    val iconShape: IconShape = IconShape.ROUND,
     val customIconPath: String? = null,
     val customBgPath: String? = null,
     val glassBlurLevel: Int = 6,
-    val gridColumns: Int = 4,
+    val gridColumns: Int = 3,
     val showAppLabels: Boolean = true,
     val style: FloatingStyle = FloatingStyle.LIQUID_GLASS,
-    val bubbleX: Int = 24,
-    val bubbleY: Int = 260,
-    val selectedPackages: List<String> = emptyList()
+    val bubbleX: Int = 0,
+    val bubbleY: Int = 280,
+    val selectedPackages: List<String> = emptyList(),
+    val autoHideDelaySeconds: Int = 3,
+    val idleAlphaPercent: Int = 45
 ) {
     fun validated(): OverlayConfig {
         return copy(
@@ -65,7 +67,9 @@ data class OverlayConfig(
             selectedPackages = selectedPackages
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
-                .distinct()
+                .distinct(),
+            autoHideDelaySeconds = autoHideDelaySeconds.coerceIn(MIN_AUTO_HIDE_SECONDS, MAX_AUTO_HIDE_SECONDS),
+            idleAlphaPercent = idleAlphaPercent.coerceIn(MIN_IDLE_ALPHA_PERCENT, MAX_IDLE_ALPHA_PERCENT)
         )
     }
 
@@ -79,5 +83,9 @@ data class OverlayConfig(
         const val MIN_GRID_COLUMNS = 2
         const val MAX_GRID_COLUMNS = 6
         const val MAX_COORDINATE = 10000
+        const val MIN_AUTO_HIDE_SECONDS = 1
+        const val MAX_AUTO_HIDE_SECONDS = 10
+        const val MIN_IDLE_ALPHA_PERCENT = 10
+        const val MAX_IDLE_ALPHA_PERCENT = 80
     }
 }
