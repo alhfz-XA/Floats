@@ -1,33 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/overlayContainer"
     android:layout_width="wrap_content"
-    android:layout_height="wrap_content">
-
-    <FrameLayout
-        android:id="@+id/floatingBubble"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
-        android:background="@drawable/bg_bubble_liquid_glass"
-        android:elevation="8dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:text="F"
-            android:textColor="@color/ios_text_primary"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-    </FrameLayout>
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
 
     <LinearLayout
         android:id="@+id/overlayDockPanel"
-        android:layout_width="300dp"
+        android:layout_width="236dp"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_dock_liquid_glass"
         android:elevation="12dp"
         android:orientation="vertical"
-        android:padding="14dp"
+        android:padding="12dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -42,25 +28,17 @@
                 android:layout_weight="1"
                 android:text="@string/app_name"
                 android:textColor="@color/ios_text_primary"
-                android:textSize="15sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <Button
+            <TextView
                 android:id="@+id/btnOpenFloatsHome"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginEnd="6dp"
+                android:layout_height="wrap_content"
                 android:background="@drawable/bg_liquid_glass_button"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
                 android:text="@string/settings_title"
-                android:textColor="@color/ios_text_primary"
-                android:textSize="11sp" />
-
-            <Button
-                android:id="@+id/btnCollapseOverlay"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:background="@drawable/bg_liquid_glass_button"
-                android:text="@string/close_label"
                 android:textColor="@color/ios_text_primary"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -69,8 +47,34 @@
             android:id="@+id/rvOverlayDock"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:maxHeight="260dp" />
+            android:layout_marginTop="8dp"
+            android:maxHeight="250dp" />
     </LinearLayout>
 
-</FrameLayout>
+    <FrameLayout
+        android:id="@+id/floatingBubble"
+        android:layout_width="54dp"
+        android:layout_height="54dp"
+        android:background="@drawable/bg_bubble_liquid_glass"
+        android:elevation="14dp">
+
+        <ImageView
+            android:id="@+id/ivBubbleIcon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/app_name"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvBubbleFallback"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="F"
+            android:textColor="@color/ios_text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+</LinearLayout>
