@@ -26,6 +26,17 @@ class AppSelectorAdapter(
         applyFilter(currentQuery)
     }
 
+    private fun updateSelectionInMemory(packageName: String, isSelected: Boolean) {
+        val allIndex = allItems.indexOfFirst { it.packageName == packageName }
+        if (allIndex >= 0) {
+            allItems[allIndex] = allItems[allIndex].copy(isSelected = isSelected)
+        }
+        val filteredIndex = filteredItems.indexOfFirst { it.packageName == packageName }
+        if (filteredIndex >= 0) {
+            filteredItems[filteredIndex] = filteredItems[filteredIndex].copy(isSelected = isSelected)
+        }
+    }
+
     private fun applyFilter(query: String) {
         filteredItems.clear()
         if (query.isEmpty()) {
@@ -69,11 +80,13 @@ class AppSelectorAdapter(
             binding.cbSelectApp.setOnCheckedChangeListener(null)
             binding.cbSelectApp.isChecked = app.isSelected
             binding.cbSelectApp.setOnCheckedChangeListener { _, isChecked ->
-                onToggleApp(app, isChecked)
+                updateSelectionInMemory(app.packageName, isChecked)
+                onToggleApp(app.copy(isSelected = isChecked), isChecked)
             }
 
             binding.root.setOnClickListener {
-                binding.cbSelectApp.isChecked = !binding.cbSelectApp.isChecked
+                val nextState = !binding.cbSelectApp.isChecked
+                binding.cbSelectApp.isChecked = nextState
             }
 
             binding.btnPickIcon.setOnClickListener {
