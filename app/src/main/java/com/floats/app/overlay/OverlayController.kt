@@ -88,16 +88,16 @@ class OverlayController(
         overlayView?.applyConfig(safe)
         overlayView?.updateApps(repository.loadSelectedApps(safe.iconShape))
         if (isAttached) {
-    val root = overlayView?.rootView ?: return
-    layoutParams?.let { params ->
-        params.x = safe.bubbleX
-        params.y = safe.bubbleY
-        runCatching {
-            windowManager.updateViewLayout(root, params)
+            val root = overlayView?.rootView ?: return
+            layoutParams?.let { params ->
+                params.x = safe.bubbleX
+                params.y = safe.bubbleY
+                runCatching {
+                    windowManager.updateViewLayout(root, params)
+                }
+            }
         }
     }
-}
-
 
     fun hide() {
         if (!isAttached) return
