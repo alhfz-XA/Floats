@@ -1,0 +1,2 @@
+-keep class com.floats.app.model.** { *; }
+-keepclassmembers class com.floats.app.util.FreeformLauncher { *; }
