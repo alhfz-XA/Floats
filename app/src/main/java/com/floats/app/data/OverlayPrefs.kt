@@ -27,7 +27,12 @@ class OverlayPrefs(private val prefs: SharedPreferences) {
             bubbleY = prefs.getInt(KEY_BUBBLE_Y, 280),
             selectedPackages = loadSelectedPackages(),
             autoHideDelaySeconds = prefs.getInt(KEY_AUTO_HIDE_SECONDS, 3),
-            idleAlphaPercent = prefs.getInt(KEY_IDLE_ALPHA_PERCENT, 45)
+            idleAlphaPercent = prefs.getInt(KEY_IDLE_ALPHA_PERCENT, 45),
+            panelCornerRadiusDp = prefs.getInt(KEY_PANEL_CORNER_DP, 24),
+            panelOpacityPercent = prefs.getInt(KEY_PANEL_OPACITY_PCT, 82),
+            panelColorHex = prefs.getInt(KEY_PANEL_COLOR_HEX, 0xFF161E31.toInt()),
+            panelBlurPercent = prefs.getInt(KEY_PANEL_BLUR_PCT, 40),
+            panelBorderPercent = prefs.getInt(KEY_PANEL_BORDER_PCT, 25)
         )
         return config.validated()
     }
@@ -49,6 +54,11 @@ class OverlayPrefs(private val prefs: SharedPreferences) {
             .putString(KEY_SELECTED_PACKAGES, safe.selectedPackages.joinToString(PACKAGE_SEPARATOR))
             .putInt(KEY_AUTO_HIDE_SECONDS, safe.autoHideDelaySeconds)
             .putInt(KEY_IDLE_ALPHA_PERCENT, safe.idleAlphaPercent)
+            .putInt(KEY_PANEL_CORNER_DP, safe.panelCornerRadiusDp)
+            .putInt(KEY_PANEL_OPACITY_PCT, safe.panelOpacityPercent)
+            .putInt(KEY_PANEL_COLOR_HEX, safe.panelColorHex)
+            .putInt(KEY_PANEL_BLUR_PCT, safe.panelBlurPercent)
+            .putInt(KEY_PANEL_BORDER_PCT, safe.panelBorderPercent)
             .apply()
     }
 
@@ -120,6 +130,11 @@ class OverlayPrefs(private val prefs: SharedPreferences) {
         private const val KEY_LAST_CRASH_TIMESTAMP = "last_crash_timestamp"
         private const val KEY_AUTO_HIDE_SECONDS = "auto_hide_seconds"
         private const val KEY_IDLE_ALPHA_PERCENT = "idle_alpha_percent"
+        private const val KEY_PANEL_CORNER_DP = "panel_corner_dp"
+        private const val KEY_PANEL_OPACITY_PCT = "panel_opacity_pct"
+        private const val KEY_PANEL_COLOR_HEX = "panel_color_hex"
+        private const val KEY_PANEL_BLUR_PCT = "panel_blur_pct"
+        private const val KEY_PANEL_BORDER_PCT = "panel_border_pct"
         private const val PACKAGE_SEPARATOR = "|"
     }
 }
