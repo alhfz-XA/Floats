@@ -1,27 +1,27 @@
 package com.floats.app.model
 
-enum class IconShape {
-    SQUARE,
-    SQUIRCLE,
-    ROUND,
-    RECTANGLE;
+enum class IconShape(val displayName: String) {
+    SQUARE("Kotak"),
+    SQUIRCLE("Melengkung"),
+    ROUND("Bulat"),
+    RECTANGLE("Persegi");
 
     companion object {
         fun fromName(name: String?): IconShape {
-            if (name.isNullOrBlank()) return SQUIRCLE
-            return entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: SQUIRCLE
+            if (name.isNullOrBlank()) return ROUND
+            return entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: ROUND
         }
     }
 }
 
-enum class FloatingStyle {
-    LIQUID_GLASS,
-    MONOCHROME,
-    CLASSIC,
-    FROSTED_WHITE,
-    NEON_EDGE,
-    SUNSET_GLOW,
-    CYBER_BLUE;
+enum class FloatingStyle(val displayName: String) {
+    LIQUID_GLASS("Liquid Glass"),
+    MONOCHROME("Monochrome"),
+    CLASSIC("Classic"),
+    FROSTED_WHITE("Frosted White"),
+    NEON_EDGE("Neon Edge"),
+    SUNSET_GLOW("Sunset Glow"),
+    CYBER_BLUE("Cyber Blue");
 
     companion object {
         fun fromName(name: String?): FloatingStyle {
@@ -49,7 +49,13 @@ data class OverlayConfig(
     val bubbleY: Int = 280,
     val selectedPackages: List<String> = emptyList(),
     val autoHideDelaySeconds: Int = 3,
-    val idleAlphaPercent: Int = 45
+    val idleAlphaPercent: Int = 45,
+    // Kustomisasi manual bingkai & latar daftar aplikasi
+    val panelCornerRadiusDp: Int = 24,
+    val panelOpacityPercent: Int = 82,
+    val panelColorHex: Int = 0xFF161E31.toInt(),
+    val panelBlurPercent: Int = 40,
+    val panelBorderPercent: Int = 25
 ) {
     fun validated(): OverlayConfig {
         return copy(
@@ -69,7 +75,11 @@ data class OverlayConfig(
                 .filter { it.isNotEmpty() }
                 .distinct(),
             autoHideDelaySeconds = autoHideDelaySeconds.coerceIn(MIN_AUTO_HIDE_SECONDS, MAX_AUTO_HIDE_SECONDS),
-            idleAlphaPercent = idleAlphaPercent.coerceIn(MIN_IDLE_ALPHA_PERCENT, MAX_IDLE_ALPHA_PERCENT)
+            idleAlphaPercent = idleAlphaPercent.coerceIn(MIN_IDLE_ALPHA_PERCENT, MAX_IDLE_ALPHA_PERCENT),
+            panelCornerRadiusDp = panelCornerRadiusDp.coerceIn(0, 40),
+            panelOpacityPercent = panelOpacityPercent.coerceIn(10, 100),
+            panelBlurPercent = panelBlurPercent.coerceIn(0, 100),
+            panelBorderPercent = panelBorderPercent.coerceIn(0, 100)
         )
     }
 
