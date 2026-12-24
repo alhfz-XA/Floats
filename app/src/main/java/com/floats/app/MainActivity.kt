@@ -3,6 +3,7 @@ package com.floats.app
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -124,11 +125,10 @@ class MainActivity : AppCompatActivity() {
 
         binding.seekAutoHide.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val seconds = progress + 1 // 1..10
+                val seconds = progress + 1
                 binding.tvAutoHideValue.text = "$seconds dtk"
                 if (fromUser) {
-                    val updated = prefs.loadConfig().copy(autoHideDelaySeconds = seconds).validated()
-                    saveAndBroadcast(updated)
+                    saveAndBroadcast(prefs.loadConfig().copy(autoHideDelaySeconds = seconds).validated())
                 }
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
@@ -137,11 +137,67 @@ class MainActivity : AppCompatActivity() {
 
         binding.seekIdleAlpha.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val percent = progress + 10 // 10..80
+                val percent = progress + 10
                 binding.tvIdleAlphaValue.text = "$percent%"
                 if (fromUser) {
-                    val updated = prefs.loadConfig().copy(idleAlphaPercent = percent).validated()
-                    saveAndBroadcast(updated)
+                    saveAndBroadcast(prefs.loadConfig().copy(idleAlphaPercent = percent).validated())
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+
+        binding.seekPanelCorner.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                binding.tvPanelCornerValue.text = "$progress dp"
+                if (fromUser) {
+                    saveAndBroadcast(prefs.loadConfig().copy(panelCornerRadiusDp = progress).validated())
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+
+        binding.seekPanelOpacity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val pct = progress + 10
+                binding.tvPanelOpacityValue.text = "$pct%"
+                if (fromUser) {
+                    saveAndBroadcast(prefs.loadConfig().copy(panelOpacityPercent = pct).validated())
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+
+        binding.seekPanelColorHue.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val color = Color.HSVToColor(floatArrayOf(progress.toFloat(), 0.55f, 0.28f))
+                binding.viewColorPreview.setBackgroundColor(color)
+                if (fromUser) {
+                    saveAndBroadcast(prefs.loadConfig().copy(panelColorHex = color).validated())
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+
+        binding.seekPanelBlur.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                binding.tvPanelBlurValue.text = "$progress%"
+                if (fromUser) {
+                    saveAndBroadcast(prefs.loadConfig().copy(panelBlurPercent = progress).validated())
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+
+        binding.seekPanelBorder.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                binding.tvPanelBorderValue.text = "$progress%"
+                if (fromUser) {
+                    saveAndBroadcast(prefs.loadConfig().copy(panelBorderPercent = progress).validated())
                 }
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
@@ -167,14 +223,18 @@ class MainActivity : AppCompatActivity() {
     private fun setupSelector() {
         selectorAdapter = AppSelectorAdapter(
             onToggleApp = { app, isSelected ->
-                val list = prefs.loadSelectedPackages().toMutableList()
+                val currentList = prefs.loadSelectedPackages().toMutableList()
                 if (isSelected) {
-                    if (!list.contains(app.packageName)) list.add(app.packageName)
+                    if (!currentList.contains(app.packageName)) {
+                        currentList.add(app.packageName)
+                    }
                 } else {
-                    list.remove(app.packageName)
+                    currentList.remove(app.packageName)
                 }
-                prefs.saveSelectedPackages(list)
-                saveAndBroadcast(prefs.loadConfig().copy(selectedPackages = list).validated())
+                val updatedConfig = prefs.loadConfig()
+                    .copy(selectedPackages = currentList)
+                    .validated()
+                saveAndBroadcast(updatedConfig)
             },
             onPickCustomIcon = { app ->
                 pendingIconTargetPackage = app.packageName
@@ -221,8 +281,22 @@ class MainActivity : AppCompatActivity() {
         binding.tvIdleAlphaValue.text = "${config.idleAlphaPercent}%"
         binding.seekIdleAlpha.progress = (config.idleAlphaPercent - 10).coerceIn(0, 70)
 
-        binding.btnCycleStyle.text = "Style: ${config.style.name}"
-        binding.btnCycleShape.text = "Bentuk Ikon: ${config.iconShape.name}"
+        binding.btnCycleStyle.text = "Gaya: ${config.style.displayName}"
+        binding.btnCycleShape.text = "Bentuk Ikon: ${config.iconShape.displayName}"
+
+        binding.tvPanelCornerValue.text = "${config.panelCornerRadiusDp} dp"
+        binding.seekPanelCorner.progress = config.panelCornerRadiusDp
+
+        binding.tvPanelOpacityValue.text = "${config.panelOpacityPercent}%"
+        binding.seekPanelOpacity.progress = (config.panelOpacityPercent - 10).coerceIn(0, 90)
+
+        binding.tvPanelBlurValue.text = "${config.panelBlurPercent}%"
+        binding.seekPanelBlur.progress = config.panelBlurPercent
+
+        binding.tvPanelBorderValue.text = "${config.panelBorderPercent}%"
+        binding.seekPanelBorder.progress = config.panelBorderPercent
+
+        binding.viewColorPreview.setBackgroundColor(config.panelColorHex)
 
         val preview = if (!config.customIconPath.isNullOrBlank()) {
             IconProcessor.loadMaskedDrawable(this, config.customIconPath, null, config.iconShape)
