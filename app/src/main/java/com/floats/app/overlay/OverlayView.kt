@@ -1,16 +1,19 @@
 package com.floats.app.overlay
 
 import android.content.Context
+import android.graphics.Color
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
 import androidx.recyclerview.widget.GridLayoutManager
-import com.floats.app.R
 import com.floats.app.databinding.OverlayFloatingRootBinding
 import com.floats.app.model.AppInfo
-import com.floats.app.model.FloatingStyle
 import com.floats.app.model.OverlayConfig
 import com.floats.app.ui.AppDockAdapter
 import com.floats.app.util.IconProcessor
@@ -111,6 +114,7 @@ class OverlayView(
     fun applyConfig(newConfig: OverlayConfig) {
         config = newConfig.validated()
         val context = rootView.context
+        val density = context.resources.displayMetrics.density
 
         val bubbleDp = 44 + (config.floatingBubbleSizeLevel * 6)
         val bubblePx = TypedValue.applyDimension(
@@ -147,16 +151,42 @@ class OverlayView(
             binding.tvBubbleFallback.visibility = View.VISIBLE
         }
 
-        val bgRes = when (config.style) {
-            FloatingStyle.LIQUID_GLASS -> R.drawable.bg_dock_liquid_glass
-            FloatingStyle.MONOCHROME -> R.drawable.bg_dock_monochrome
-            FloatingStyle.CLASSIC -> R.drawable.bg_dock_classic
-            FloatingStyle.FROSTED_WHITE -> R.drawable.bg_dock_frosted_white
-            FloatingStyle.NEON_EDGE -> R.drawable.bg_dock_neon_edge
-            FloatingStyle.SUNSET_GLOW -> R.drawable.bg_dock_sunset_glow
-            FloatingStyle.CYBER_BLUE -> R.drawable.bg_dock_cyber_blue
+        val baseColor = config.panelColorHex
+        val alphaByte = ((config.panelOpacityPercent.coerceIn(10, 100) / 100f) * 255).toInt()
+        val fillColor = Color.argb(
+            alphaByte,
+            Color.red(baseColor),
+            Color.green(baseColor),
+            Color.blue(baseColor)
+        )
+        val borderAlpha = ((config.panelBorderPercent.coerceIn(0, 100) / 100f) * 210).toInt()
+        val borderColor = Color.argb(borderAlpha, 255, 255, 255)
+        val strokePx = ((config.panelBorderPercent.coerceIn(0, 100) / 100f) * 5f * density).toInt()
+
+        val panelDrawable = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = config.panelCornerRadiusDp * density
+            setColor(fillColor)
+            if (strokePx > 0) {
+                setStroke(strokePx, borderColor)
+            }
         }
-        binding.overlayDockPanel.setBackgroundResource(bgRes)
+        binding.overlayDockPanel.background = panelDrawable
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val blurRadius = (config.panelBlurPercent / 100f) * 24f
+            binding.overlayDockPanel.setRenderEffect(
+                if (blurRadius > 0.5f) {
+                    RenderEffect.createBlurEffect(
+                        blurRadius,
+                        blurRadius,
+                        Shader.TileMode.CLAMP
+                    )
+                } else {
+                    null
+                }
+            )
+        }
 
         val layoutManager = binding.rvOverlayDock.layoutManager as? GridLayoutManager
         if (layoutManager == null || layoutManager.spanCount != config.gridColumns) {
@@ -164,15 +194,11 @@ class OverlayView(
         }
     }
 
-    /**
-     * Memastikan ikon floating tetap terlihat & menempel di sisi layar yang sesuai
-     * saat panel list aplikasi dibuka.
-     */
     fun alignSide(dockOnLeft: Boolean) {
         val container = binding.overlayContainer
         container.removeAllViews()
         val margin = (8 * rootView.context.resources.displayMetrics.density).toInt()
-        val panelLp = (binding.overlayDockPanel.layoutParams as LinearLayout.LayoutParams)
+        val panelLp = binding.overlayDockPanel.layoutParams as LinearLayout.LayoutParams
         if (dockOnLeft) {
             panelLp.marginStart = 0
             panelLp.marginEnd = margin
