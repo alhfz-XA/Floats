@@ -3,6 +3,8 @@ package com.floats.app.data
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Drawable
+import android.os.Build
 import com.floats.app.model.AppInfo
 import com.floats.app.model.IconShape
 import com.floats.app.util.IconProcessor
@@ -12,61 +14,94 @@ class AppRepository(
     private val prefs: OverlayPrefs
 ) {
 
-    fun loadLaunchableApps(shape: IconShape = prefs.loadConfig().iconShape): List<AppInfo> {
-        val pm = context.packageManager
-        val intent = Intent(Intent.ACTION_MAIN, null).apply {
+    private val packageManager: PackageManager = context.packageManager
+
+    fun loadLaunchableApps(shape: IconShape): List<AppInfo> {
+        val selectedSet = prefs.loadSelectedPackages().toSet()
+        val intent = Intent(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
         }
-        val selectedSet = prefs.loadSelectedPackages().toSet()
 
-        val resolveInfos = try {
-            pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
-        } catch (_: Exception) {
-            pm.queryIntentActivities(intent, 0)
+        val resolveInfos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.queryIntentActivities(
+                intent,
+                PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong())
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL)
         }
 
-        val seenPackages = HashSet<String>()
-        val result = ArrayList<AppInfo>(resolveInfos.size)
-
+        val uniqueByPkg = LinkedHashMap<String, AppInfo>()
         for (info in resolveInfos) {
-            val pkg = info.activityInfo?.packageName ?: continue
-            if (pkg == context.packageName) continue
-            if (!seenPackages.add(pkg)) continue
-
-            val label = runCatching { info.loadLabel(pm).toString() }.getOrDefault(pkg)
-            val customUri = prefs.loadCustomIconUri(pkg)
-            val rawIcon = runCatching { info.loadIcon(pm) }.getOrNull()
-            val maskedIcon = IconProcessor.loadMaskedDrawable(
-                context = context,
-                uriString = customUri,
-                fallback = rawIcon,
-                shape = shape
+            val pkg = info.activityInfo?.packageName?.trim().orEmpty()
+            if (pkg.isEmpty() || pkg == context.packageName || uniqueByPkg.containsKey(pkg)) {
+                continue
+            }
+            val label = info.loadLabel(packageManager)?.toString()?.trim().orEmpty().ifEmpty { pkg }
+            val rawIcon = runCatching { info.loadIcon(packageManager) }.getOrNull()
+            val icon = buildIcon(pkg, rawIcon, shape)
+            uniqueByPkg[pkg] = AppInfo(
+                packageName = pkg,
+                label = label,
+                icon = icon,
+                isSelected = selectedSet.contains(pkg)
             )
+        }
 
+        return uniqueByPkg.values.sortedBy { it.label.lowercase() }
+    }
+
+    fun loadSelectedApps(shape: IconShape): List<AppInfo> {
+        val selectedPackages = prefs.loadSelectedPackages()
+        if (selectedPackages.isEmpty()) return emptyList()
+
+        val result = ArrayList<AppInfo>(selectedPackages.size)
+        for (pkg in selectedPackages) {
+            val appInfo = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    packageManager.getApplicationInfo(
+                        pkg,
+                        PackageManager.ApplicationInfoFlags.of(0L)
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    packageManager.getApplicationInfo(pkg, 0)
+                }
+            }.getOrNull()
+
+            val label = appInfo?.let {
+                runCatching { packageManager.getApplicationLabel(it)?.toString() }.getOrNull()
+            }?.trim().orEmpty().ifEmpty { pkg }
+
+            val rawIcon = appInfo?.let {
+                runCatching { packageManager.getApplicationIcon(it) }.getOrNull()
+            } ?: runCatching { packageManager.getApplicationIcon(pkg) }.getOrNull()
+
+            val icon = buildIcon(pkg, rawIcon, shape)
             result.add(
                 AppInfo(
                     packageName = pkg,
                     label = label,
-                    icon = maskedIcon,
-                    isSelected = selectedSet.contains(pkg),
-                    customIconUri = customUri
+                    icon = icon,
+                    isSelected = true
                 )
             )
         }
-
-        return result.sortedWith(
-            compareByDescending<AppInfo> { it.isSelected }
-                .thenBy { it.label.lowercase() }
-        )
+        return result
     }
 
-    fun loadSelectedApps(shape: IconShape = prefs.loadConfig().iconShape): List<AppInfo> {
-        val allApps = loadLaunchableApps(shape)
-        val selectedOrder = prefs.loadSelectedPackages()
-        if (selectedOrder.isEmpty()) {
-            return allApps.take(8)
+    private fun buildIcon(packageName: String, fallback: Drawable?, shape: IconShape): Drawable? {
+        val customUri = prefs.loadCustomIconUri(packageName)
+        if (!customUri.isNullOrBlank()) {
+            val masked = IconProcessor.loadMaskedDrawable(
+                context = context,
+                uriString = customUri,
+                fallback = fallback,
+                shape = shape
+            )
+            if (masked != null) return masked
         }
-        val byPkg = allApps.associateBy { it.packageName }
-        return selectedOrder.mapNotNull { byPkg[it] }
+        return fallback
     }
 }
