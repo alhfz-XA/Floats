@@ -8,7 +8,7 @@
 
     <LinearLayout
         android:id="@+id/overlayDockPanel"
-        android:layout_width="236dp"
+        android:layout_width="244dp"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_dock_liquid_glass"
         android:elevation="12dp"
@@ -46,9 +46,9 @@
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvOverlayDock"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="220dp"
             android:layout_marginTop="8dp"
-            android:maxHeight="250dp" />
+            android:nestedScrollingEnabled="true" />
     </LinearLayout>
 
     <FrameLayout
