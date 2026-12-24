@@ -1,6 +1,5 @@
 package com.floats.app.ui
 
-import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -11,14 +10,13 @@ import com.floats.app.model.OverlayConfig
 
 class AppDockAdapter(
     private var config: OverlayConfig,
-    private val onAppClick: (AppInfo) -> Unit,
-    private val onAppLongClick: ((AppInfo) -> Unit)? = null
+    private val onAppClick: (AppInfo) -> Unit
 ) : RecyclerView.Adapter<AppDockAdapter.DockViewHolder>() {
 
-    private val items = mutableListOf<AppInfo>()
+    private val items = ArrayList<AppInfo>()
 
-    fun submitList(apps: List<AppInfo>, updatedConfig: OverlayConfig = config) {
-        config = updatedConfig
+    fun submitList(apps: List<AppInfo>, newConfig: OverlayConfig) {
+        config = newConfig.validated()
         items.clear()
         items.addAll(apps)
         notifyDataSetChanged()
@@ -44,30 +42,10 @@ class AppDockAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(app: AppInfo) {
-            val context = binding.root.context
-            val iconDp = 36 + (config.iconSizeLevel * 6)
-            val iconPx = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP,
-                iconDp.toFloat(),
-                context.resources.displayMetrics
-            ).toInt()
-
-            val params = binding.ivAppIcon.layoutParams
-            if (params.width != iconPx || params.height != iconPx) {
-                params.width = iconPx
-                params.height = iconPx
-                binding.ivAppIcon.layoutParams = params
-            }
-
-            binding.ivAppIcon.setImageDrawable(app.icon)
-            binding.tvAppLabel.text = app.label
-            binding.tvAppLabel.visibility = if (config.showAppLabels) View.VISIBLE else View.GONE
-
+            binding.ivDockIcon.setImageDrawable(app.icon)
+            binding.tvDockLabel.text = app.label
+            binding.tvDockLabel.visibility = if (config.showAppLabels) View.VISIBLE else View.GONE
             binding.root.setOnClickListener { onAppClick(app) }
-            binding.root.setOnLongClickListener {
-                onAppLongClick?.invoke(app)
-                onAppLongClick != null
-            }
         }
     }
 }
