@@ -48,12 +48,14 @@ class OverlayController(
     }
 
     fun show() {
+        currentConfig = prefs.loadConfig()
         if (isAttached) {
-            reloadConfig(prefs.loadConfig())
+            overlayView?.applyConfig(currentConfig)
+            loadAppsAsync(currentConfig)
+            scheduleAutoHide()
             return
         }
 
-        currentConfig = prefs.loadConfig()
         val overlayType = overlayWindowType()
         val dm = context.resources.displayMetrics
         isOnLeftEdge = currentConfig.bubbleX < (dm.widthPixels / 2)
@@ -90,6 +92,7 @@ class OverlayController(
                     attachBackdrop()
                     overlayView?.alignSide(dockOnLeft = !isOnLeftEdge)
                     keepViewInsideScreen()
+                    loadAppsAsync(currentConfig)
                 } else {
                     detachBackdrop()
                     snapBubbleToEdge()
@@ -128,7 +131,7 @@ class OverlayController(
     }
 
     fun reloadConfig(config: OverlayConfig) {
-        currentConfig = config.validated()
+        currentConfig = prefs.loadConfig()
         overlayView?.applyConfig(currentConfig)
         loadAppsAsync(currentConfig)
         if (isAttached) {
@@ -155,8 +158,9 @@ class OverlayController(
     }
 
     private fun loadAppsAsync(config: OverlayConfig) {
+        val shape = config.iconShape
         bgExecutor.execute {
-            val apps = repository.loadSelectedApps(config.iconShape)
+            val apps = repository.loadSelectedApps(shape)
             mainHandler.post {
                 overlayView?.updateApps(apps)
             }
@@ -186,7 +190,6 @@ class OverlayController(
             windowManager.addView(backdrop, params)
             backdropView = backdrop
             isBackdropAttached = true
-            // Letakkan overlay panel di atas backdrop agar tetap bisa disentuh
             layoutParams?.let { lp ->
                 windowManager.removeViewImmediate(overlayRoot)
                 windowManager.addView(overlayRoot, lp)
