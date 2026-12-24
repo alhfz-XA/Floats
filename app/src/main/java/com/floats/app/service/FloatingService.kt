@@ -23,6 +23,7 @@ class FloatingService : Service() {
     private lateinit var prefs: OverlayPrefs
     private lateinit var repository: AppRepository
     private lateinit var controller: OverlayController
+    private var isForegroundStarted = false
 
     override fun onCreate() {
         super.onCreate()
@@ -37,14 +38,22 @@ class FloatingService : Service() {
             ACTION_STOP -> {
                 controller.hide()
                 OverlayStateManager.setServiceRunning(false)
+                isForegroundStarted = false
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
             }
             ACTION_RELOAD_CONFIG -> {
+                if (!Settings.canDrawOverlays(this)) {
+                    OverlayStateManager.setServiceRunning(false)
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                startForegroundCompat()
                 val config = prefs.loadConfig()
                 OverlayStateManager.updateConfig(config)
                 controller.reloadConfig(config)
+                OverlayStateManager.setServiceRunning(true)
                 return START_STICKY
             }
             ACTION_START, null -> {
@@ -66,6 +75,7 @@ class FloatingService : Service() {
 
     override fun onDestroy() {
         controller.hide()
+        isForegroundStarted = false
         OverlayStateManager.setServiceRunning(false)
         super.onDestroy()
     }
@@ -83,6 +93,7 @@ class FloatingService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+        isForegroundStarted = true
     }
 
     private fun ensureNotificationChannel() {
