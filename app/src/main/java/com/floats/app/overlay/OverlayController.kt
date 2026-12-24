@@ -16,6 +16,7 @@ import com.floats.app.data.OverlayPrefs
 import com.floats.app.model.OverlayConfig
 import com.floats.app.state.OverlayStateManager
 import com.floats.app.util.FreeformLauncher
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 class OverlayController(
@@ -26,7 +27,7 @@ class OverlayController(
 
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val bgExecutor = Executors.newSingleThreadExecutor()
+    private var bgExecutor: ExecutorService = Executors.newSingleThreadExecutor()
 
     private var overlayView: OverlayView? = null
     private var backdropView: View? = null
@@ -48,6 +49,7 @@ class OverlayController(
     }
 
     fun show() {
+        ensureExecutor()
         currentConfig = prefs.loadConfig()
         if (isAttached) {
             overlayView?.applyConfig(currentConfig)
@@ -91,8 +93,10 @@ class OverlayController(
                     cancelAutoHide()
                     attachBackdrop()
                     overlayView?.alignSide(dockOnLeft = !isOnLeftEdge)
-                    keepViewInsideScreen()
-                    loadAppsAsync(currentConfig)
+                    loadAppsAsync(prefs.loadConfig())
+                    overlayView?.rootView?.post {
+                        keepViewInsideScreen()
+                    }
                 } else {
                     detachBackdrop()
                     snapBubbleToEdge()
@@ -131,7 +135,8 @@ class OverlayController(
     }
 
     fun reloadConfig(config: OverlayConfig) {
-        currentConfig = prefs.loadConfig()
+        ensureExecutor()
+        currentConfig = prefs.loadConfig().takeIf { it.selectedPackages.isNotEmpty() } ?: config.validated()
         overlayView?.applyConfig(currentConfig)
         loadAppsAsync(currentConfig)
         if (isAttached) {
@@ -157,12 +162,21 @@ class OverlayController(
         isAttached = false
     }
 
+    private fun ensureExecutor() {
+        if (bgExecutor.isShutdown || bgExecutor.isTerminated) {
+            bgExecutor = Executors.newSingleThreadExecutor()
+        }
+    }
+
     private fun loadAppsAsync(config: OverlayConfig) {
-        val shape = config.iconShape
+        val latestConfig = prefs.loadConfig()
+        val shape = latestConfig.iconShape.takeIf { true } ?: config.iconShape
         bgExecutor.execute {
             val apps = repository.loadSelectedApps(shape)
             mainHandler.post {
-                overlayView?.updateApps(apps)
+                val view = overlayView ?: return@post
+                view.applyConfig(latestConfig)
+                view.updateApps(apps)
             }
         }
     }
@@ -186,13 +200,19 @@ class OverlayController(
             }
         }
 
-        runCatching {
+        val addedBackdrop = runCatching {
             windowManager.addView(backdrop, params)
             backdropView = backdrop
             isBackdropAttached = true
+            true
+        }.getOrDefault(false)
+
+        if (addedBackdrop) {
             layoutParams?.let { lp ->
-                windowManager.removeViewImmediate(overlayRoot)
-                windowManager.addView(overlayRoot, lp)
+                runCatching {
+                    windowManager.removeViewImmediate(overlayRoot)
+                    windowManager.addView(overlayRoot, lp)
+                }
             }
         }
     }
