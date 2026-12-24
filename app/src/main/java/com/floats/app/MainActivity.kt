@@ -39,6 +39,7 @@ class MainActivity : AppCompatActivity() {
 
     private val bgExecutor = Executors.newSingleThreadExecutor()
     private var pendingIconTargetPackage: String? = null
+    private var pendingSelectedPackages: MutableList<String> = mutableListOf()
     private var isSelectorLoaded = false
 
     private val stateListener = OverlayStateManager.StateListener { state, config ->
@@ -81,6 +82,8 @@ class MainActivity : AppCompatActivity() {
         repository = AppRepository(this, prefs)
 
         val initialConfig = prefs.loadConfig()
+        pendingSelectedPackages = initialConfig.selectedPackages.toMutableList()
+        updateSelectedCountLabel(pendingSelectedPackages.size)
         OverlayStateManager.updateConfig(initialConfig)
 
         setupControls()
@@ -112,6 +115,24 @@ class MainActivity : AppCompatActivity() {
             if (show && !isSelectorLoaded) {
                 loadAppsAsync()
             }
+        }
+
+        binding.btnSaveAppChoices.setOnClickListener {
+            val cleaned = pendingSelectedPackages
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+            prefs.saveSelectedPackages(cleaned)
+            val updated = prefs.loadConfig()
+                .copy(selectedPackages = cleaned)
+                .validated()
+            saveAndBroadcast(updated)
+            updateSelectedCountLabel(cleaned.size)
+            Toast.makeText(
+                this,
+                "Tersimpan: ${cleaned.size} aplikasi tampil di floating",
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
         binding.btnPickBubbleIcon.setOnClickListener {
@@ -223,18 +244,14 @@ class MainActivity : AppCompatActivity() {
     private fun setupSelector() {
         selectorAdapter = AppSelectorAdapter(
             onToggleApp = { app, isSelected ->
-                val currentList = prefs.loadSelectedPackages().toMutableList()
                 if (isSelected) {
-                    if (!currentList.contains(app.packageName)) {
-                        currentList.add(app.packageName)
+                    if (!pendingSelectedPackages.contains(app.packageName)) {
+                        pendingSelectedPackages.add(app.packageName)
                     }
                 } else {
-                    currentList.remove(app.packageName)
+                    pendingSelectedPackages.remove(app.packageName)
                 }
-                val updatedConfig = prefs.loadConfig()
-                    .copy(selectedPackages = currentList)
-                    .validated()
-                saveAndBroadcast(updatedConfig)
+                updateSelectedCountLabel(pendingSelectedPackages.size)
             },
             onPickCustomIcon = { app ->
                 pendingIconTargetPackage = app.packageName
@@ -259,11 +276,18 @@ class MainActivity : AppCompatActivity() {
         val shape = prefs.loadConfig().iconShape
         bgExecutor.execute {
             val apps = repository.loadLaunchableApps(shape)
+            val savedSelection = prefs.loadSelectedPackages()
             runOnUiThread {
                 isSelectorLoaded = true
+                pendingSelectedPackages = savedSelection.toMutableList()
+                updateSelectedCountLabel(pendingSelectedPackages.size)
                 selectorAdapter.submitList(apps)
             }
         }
+    }
+
+    private fun updateSelectedCountLabel(count: Int) {
+        binding.tvSelectedCount.text = "$count aplikasi dipilih"
     }
 
     private fun renderState(state: OverlayState, config: OverlayConfig) {
@@ -349,7 +373,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (actionName == FloatingService.ACTION_START) {
             ContextCompat.startForegroundService(this, intent)
-        } else {
+        } else if (OverlayStateManager.currentState.isServiceRunning) {
             runCatching { startService(intent) }
         }
     }
