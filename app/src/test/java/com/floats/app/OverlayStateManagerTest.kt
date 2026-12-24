@@ -71,7 +71,7 @@ class OverlayStateManagerTest {
 
         assertEquals(OverlayConfig.MAX_ICON_SIZE_LEVEL, invalid.iconSizeLevel)
         assertEquals(OverlayConfig.MIN_BUBBLE_SIZE_LEVEL, invalid.floatingBubbleSizeLevel)
-        assertEquals(IconShape.SQUIRCLE, invalid.iconShape)
+        assertEquals(IconShape.ROUND, invalid.iconShape)
         assertNull(invalid.customIconPath)
         assertEquals("content://bg/1", invalid.customBgPath)
         assertEquals(OverlayConfig.MAX_GLASS_BLUR_LEVEL, invalid.glassBlurLevel)
